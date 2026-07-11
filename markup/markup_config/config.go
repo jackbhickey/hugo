@@ -19,6 +19,7 @@ import (
 	"github.com/gohugoio/hugo/common/hmaps"
 	"github.com/gohugoio/hugo/config"
 	"github.com/gohugoio/hugo/markup/asciidocext/asciidocext_config"
+	"github.com/gohugoio/hugo/markup/djot/djot_config"
 	"github.com/gohugoio/hugo/markup/goldmark/goldmark_config"
 	"github.com/gohugoio/hugo/markup/highlight"
 	"github.com/gohugoio/hugo/markup/rst/rst_config"
@@ -45,6 +46,9 @@ type Config struct {
 
 	// Configuration for the reStructuredText external markdown engine.
 	RST rst_config.Config
+
+	// Configuration for the djot markup engine.
+	Djot djot_config.Config
 }
 
 func (c *Config) Init() error {
@@ -132,4 +136,5 @@ var Default = Config{
 	Goldmark:    goldmark_config.Default,
 	AsciiDocExt: asciidocext_config.Default,
 	RST:         rst_config.Default,
+	Djot:        djot_config.Default,
 }

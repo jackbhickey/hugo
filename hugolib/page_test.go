@@ -2341,3 +2341,54 @@ layouts/s1/p3/_views/a.html
 	b.AssertFileContent("public/s1/p2/index.html", "p2: layouts/s1/_views/a.html")    // fails
 	b.AssertFileContent("public/s1/p3/index.html", "p3: layouts/s1/p3/_views/a.html") // fails
 }
+
+func TestPageRenderDjot(t *testing.T) {
+	t.Parallel()
+
+	files := `
+-- hugo.toml --
+baseURL = "https://example.com/"
+-- content/p1.dj --
+---
+title: "Djot P1"
+---
+# Hello Djot
+
+This is _emphasis_ and *strong*.
+
+[Attributed]{.myclass}
+
+Raw: ` + "`<b>bold</b>`{=html}" + `
+-- layouts/page.html --
+{{ .Content }}
+`
+	b := Test(t, files)
+
+	b.AssertFileContent("public/p1/index.html",
+		"<h1>Hello Djot</h1>",
+		"<p>This is <em>emphasis</em> and <strong>strong</strong>.</p>",
+		`<span class="myclass">Attributed</span>`,
+		"Raw: <!-- raw HTML omitted -->",
+	)
+}
+
+func TestPageRenderDjotUnsafe(t *testing.T) {
+	t.Parallel()
+
+	files := `
+-- hugo.toml --
+baseURL = "https://example.com/"
+[markup.djot]
+unsafe = true
+-- content/p1.dj --
+---
+title: "Djot P1"
+---
+Raw: ` + "`<b>bold</b>`{=html}" + `
+-- layouts/page.html --
+{{ .Content }}
+`
+	b := Test(t, files)
+
+	b.AssertFileContent("public/p1/index.html", "Raw: <b>bold</b>")
+}

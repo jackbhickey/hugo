@@ -25,6 +25,7 @@ import (
 
 	"github.com/gohugoio/hugo/markup/goldmark"
 
+	"github.com/gohugoio/hugo/markup/djot"
 	"github.com/gohugoio/hugo/markup/org"
 
 	"github.com/gohugoio/hugo/markup/asciidocext"
@@ -80,6 +81,9 @@ func NewConverterProvider(cfg converter.ProviderConfig) (ConverterProvider, erro
 		return nil, err
 	}
 	if err := add(org.Provider, contentTypes.EmacsOrgMode.SubType, contentTypes.EmacsOrgMode.Suffixes()...); err != nil {
+		return nil, err
+	}
+	if err := add(djot.Provider, contentTypes.Djot.SubType, contentTypes.Djot.Suffixes()...); err != nil {
 		return nil, err
 	}
 

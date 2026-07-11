@@ -26,6 +26,7 @@ require (
 	github.com/bits-and-blooms/bitset v1.24.5
 	github.com/cespare/xxhash/v2 v2.3.0
 	github.com/clbanning/mxj/v2 v2.7.0
+	github.com/danielledeleo/djot-go v0.2.0
 	github.com/dustin/go-humanize v1.0.1
 	github.com/evanw/esbuild v0.28.1
 	github.com/fatih/color v1.18.0
