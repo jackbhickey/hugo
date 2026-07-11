@@ -15,10 +15,11 @@
 package djot
 
 import (
+	"bytes"
 	"fmt"
 
-	"github.com/gohugoio/hugo/identity"
 	"github.com/gohugoio/hugo/markup/converter"
+	"github.com/gohugoio/hugo/markup/tableofcontents"
 
 	djotgo "github.com/danielledeleo/djot-go"
 )
@@ -37,49 +38,81 @@ func (p provide) New(cfg converter.ProviderConfig) (converter.Provider, error) {
 	}), nil
 }
 
+var _ converter.ParseRenderer = (*djotConverter)(nil)
+
 type djotConverter struct {
 	ctx converter.DocumentContext
 	cfg converter.ProviderConfig
 }
 
-func (c *djotConverter) Convert(ctx converter.RenderContext) (result converter.ResultRender, err error) {
+func (c *djotConverter) Parse(ctx converter.RenderContext) (result converter.ResultParse, err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("djot: failed to convert %q: %v", c.ctx.DocumentName, r)
+			err = fmt.Errorf("djot: failed to parse %q: %v", c.ctx.DocumentName, r)
 		}
 	}()
 
-	opts := []djotgo.RenderOption{
-		djotgo.WithRenderFunc(djotgo.CodeBlock, func(n *djotgo.Node) string {
-			if n.Lang == "" {
-				return ""
-			}
-			highlighted, err := c.cfg.Highlight(n.Text, n.Lang, "")
-			if err != nil {
-				c.cfg.Logger.Errorf("Could not highlight source as lang %s. Falling back to unhighlighted rendering.", n.Lang)
-				return ""
-			}
-			return highlighted
-		}),
-	}
-
-	if !c.cfg.MarkupConfig().Djot.Unsafe {
-		omitRawHTML := func(n *djotgo.Node) string {
-			if n.Format == "html" {
-				return "<!-- raw HTML omitted -->"
-			}
-			return ""
-		}
-		opts = append(opts,
-			djotgo.WithRenderFunc(djotgo.RawBlock, omitRawHTML),
-			djotgo.WithRenderFunc(djotgo.RawInline, omitRawHTML),
-		)
-	}
-
 	doc := djotgo.Parse(string(ctx.Src))
-	return converter.Bytes([]byte(djotgo.RenderHTML(doc, opts...))), nil
+	toc := tableofcontents.Empty
+	if ctx.RenderTOC {
+		toc = buildTOC(doc)
+	}
+	return parserResult{doc: doc, toc: toc}, nil
 }
 
-func (c *djotConverter) Supports(feature identity.Identity) bool {
-	return false
+func (c *djotConverter) Render(ctx converter.RenderContext, doc any) (result converter.ResultRender, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("djot: failed to render %q: %v", c.ctx.DocumentName, r)
+		}
+	}()
+
+	d, ok := doc.(*djotgo.Doc)
+	if !ok {
+		return nil, fmt.Errorf("djot: unexpected doc type %T", doc)
+	}
+
+	rs := &renderState{
+		c:          c,
+		rctx:       ctx,
+		buf:        &bytes.Buffer{},
+		codeFences: c.cfg.MarkupConfig().Highlight.CodeFences,
+		unsafe:     c.cfg.MarkupConfig().Djot.Unsafe,
+	}
+
+	if err := djotgo.RenderHTMLTo(rs.buf, d, rs.options()...); err != nil {
+		return nil, err
+	}
+	if rs.firstErr != nil {
+		return nil, rs.firstErr
+	}
+
+	return converter.Bytes(rs.buf.Bytes()), nil
 }
+
+func (c *djotConverter) Convert(ctx converter.RenderContext) (converter.ResultRender, error) {
+	pr, err := c.Parse(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rr, err := c.Render(ctx, pr.Doc())
+	if err != nil {
+		return nil, err
+	}
+	return converterResult{ResultRender: rr, toc: pr.TableOfContents()}, nil
+}
+
+type parserResult struct {
+	doc *djotgo.Doc
+	toc *tableofcontents.Fragments
+}
+
+func (r parserResult) Doc() any                                    { return r.doc }
+func (r parserResult) TableOfContents() *tableofcontents.Fragments { return r.toc }
+
+type converterResult struct {
+	converter.ResultRender
+	toc *tableofcontents.Fragments
+}
+
+func (r converterResult) TableOfContents() *tableofcontents.Fragments { return r.toc }

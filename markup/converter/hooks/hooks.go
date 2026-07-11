@@ -133,6 +133,31 @@ type PassthroughContext interface {
 	Inner() string
 }
 
+// ContainerContext is the context passed to a generic container render hook,
+// e.g. a fenced div or a span.
+type ContainerContext interface {
+	BaseContext
+	AttributesProvider
+
+	// Type is the container's first class, or empty if it has none.
+	Type() string
+
+	// The rendered (HTML) inner content of the container.
+	Text() hstring.HTML
+
+	// The plain variant of Text.
+	PlainText() string
+}
+
+// SymbolContext is the context passed to a symbol render hook.
+type SymbolContext interface {
+	BaseContext
+	AttributesProvider
+
+	// Name is the symbol name, e.g. "star" for :star:.
+	Name() string
+}
+
 type AttributesOptionsSliceProvider interface {
 	AttributesSlice() []attributes.Attribute
 	OptionsSlice() []attributes.Attribute
@@ -156,6 +181,16 @@ type TableRenderer interface {
 
 type PassthroughRenderer interface {
 	RenderPassthrough(cctx context.Context, w io.Writer, ctx PassthroughContext) error
+}
+
+// ContainerRenderer renders a generic container, e.g. a fenced div or a span.
+type ContainerRenderer interface {
+	RenderContainer(cctx context.Context, w io.Writer, ctx ContainerContext) error
+}
+
+// SymbolRenderer renders a symbol, e.g. :name:.
+type SymbolRenderer interface {
+	RenderSymbol(cctx context.Context, w io.Writer, ctx SymbolContext) error
 }
 
 type IsDefaultCodeBlockRendererProvider interface {
@@ -214,6 +249,9 @@ const (
 	PassthroughRendererType
 	BlockquoteRendererType
 	TableRendererType
+	DivRendererType
+	SpanRendererType
+	SymbolRendererType
 )
 
 type GetRendererFunc func(t RendererType, id any) any

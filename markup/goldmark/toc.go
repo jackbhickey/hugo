@@ -15,16 +15,14 @@ package goldmark
 
 import (
 	"bytes"
-	"regexp"
-	"strings"
 
-	"github.com/microcosm-cc/bluemonday"
 	strikethroughAst "github.com/yuin/goldmark/extension/ast"
 
 	emojiAst "github.com/yuin/goldmark-emoji/ast"
 
 	"github.com/gohugoio/hugo-goldmark-extensions/extras"
 	"github.com/gohugoio/hugo-goldmark-extensions/passthrough"
+	"github.com/gohugoio/hugo/markup/internal/tocsanitize"
 	"github.com/gohugoio/hugo/markup/tableofcontents"
 
 	"github.com/yuin/goldmark"
@@ -66,7 +64,7 @@ func (t *tocTransformer) Transform(n *ast.Document, reader text.Reader, pc parse
 		s := ast.WalkStatus(ast.WalkContinue)
 		if n.Kind() == ast.KindHeading {
 			if inHeading && !entering {
-				tocHeading.Title = sanitizeTOCHeadingTitle(headingText.String())
+				tocHeading.Title = tocsanitize.Title(headingText.String())
 				headingText.Reset()
 				toc.AddAt(tocHeading, row, level-1)
 				tocHeading = &tableofcontents.Heading{}
@@ -152,28 +150,6 @@ func (e *tocExtension) Extend(m goldmark.Markdown) {
 		110)))
 }
 
-var tocSanitizerPolicy = newTOCSanitizerPolicy()
-
-// newTOCSanitizerPolicy returns a bluemonday policy for sanitizing TOC heading
-// titles against an allowlist of inline HTML elements and attributes,
-// specifically excluding anchor elements to prevent links within TOC heading
-// titles.
-func newTOCSanitizerPolicy() *bluemonday.Policy {
-	p := bluemonday.NewPolicy()
-	p.AllowElements(
-		"abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "del", "dfn",
-		"em", "i", "ins", "kbd", "mark", "q", "rp", "rt", "ruby", "s", "samp",
-		"small", "span", "strong", "sub", "sup", "time", "u", "var", "wbr",
-	)
-	p.AllowStandardAttributes()
-	p.AllowStyling()
-	p.AllowImages()
-	p.AllowAttrs("cite").OnElements("del", "ins", "q")
-	p.AllowAttrs("datetime").OnElements("del", "ins", "time")
-	p.AllowAttrs("value").OnElements("data")
-	return p
-}
-
 // tocPassthroughRenderer renders passthrough nodes as raw text for the TOC.
 type tocPassthroughRenderer struct{}
 
@@ -196,19 +172,4 @@ func (r *tocPassthroughRenderer) render(w util.BufWriter, src []byte, node ast.N
 		}
 	}
 	return ast.WalkSkipChildren, nil
-}
-
-var whiteSpaceRe = regexp.MustCompile(`\s+`)
-
-// sanitizeTOCHeadingTitle sanitizes s for use as a TOC heading title.
-func sanitizeTOCHeadingTitle(s string) string {
-	if strings.IndexByte(s, '<') == -1 {
-		return s
-	}
-
-	// Sanitize the string.
-	ss := tocSanitizerPolicy.Sanitize(s)
-
-	// Remove extraneous whitespace.
-	return whiteSpaceRe.ReplaceAllString(strings.TrimSpace(ss), " ")
 }

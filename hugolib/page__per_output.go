@@ -302,6 +302,21 @@ func (pco *pageContentOutput) initRenderHooks() error {
 				if id != nil {
 					layoutDescriptor.Variant2 = id.(string)
 				}
+			case hooks.DivRendererType:
+				layoutDescriptor.Variant1 = "div"
+				if id != nil {
+					layoutDescriptor.Variant2 = id.(string)
+				}
+			case hooks.SpanRendererType:
+				layoutDescriptor.Variant1 = "span"
+				if id != nil {
+					layoutDescriptor.Variant2 = id.(string)
+				}
+			case hooks.SymbolRendererType:
+				layoutDescriptor.Variant1 = "symbol"
+				if id != nil {
+					layoutDescriptor.Variant2 = id.(string)
+				}
 			}
 
 			renderHookConfig := pco.po.p.s.conf.Markup.Goldmark.RenderHooks

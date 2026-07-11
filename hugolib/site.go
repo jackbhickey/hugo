@@ -1732,6 +1732,14 @@ func (hr hookRendererTemplate) RenderTable(cctx context.Context, w hugio.FlexiWr
 	return hr.templateHandler.ExecuteWithContext(cctx, hr.templ, w, ctx)
 }
 
+func (hr hookRendererTemplate) RenderContainer(cctx context.Context, w io.Writer, ctx hooks.ContainerContext) error {
+	return hr.templateHandler.ExecuteWithContext(cctx, hr.templ, w, ctx)
+}
+
+func (hr hookRendererTemplate) RenderSymbol(cctx context.Context, w io.Writer, ctx hooks.SymbolContext) error {
+	return hr.templateHandler.ExecuteWithContext(cctx, hr.templ, w, ctx)
+}
+
 func (hr hookRendererTemplate) ResolvePosition(renderContext any, pos int) text.Position {
 	return hr.resolvePosition(renderContext, pos)
 }
